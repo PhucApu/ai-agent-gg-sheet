@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trang web mẫu có gắn khung chat</title>
+<style>body { max-width: 640px; margin: 48px auto; padding: 0 20px; font: 17px/1.6 system-ui, sans-serif; color: #222 }</style>
+</head>
+<body>
+<h1>Trang web mẫu</h1>
+<p>Hãy xem đây là website của bạn. Nút chat ở góc dưới bên phải là phần được dán thêm vào, còn lại không thay đổi gì.</p>
+
+<!-- ========== BẮT ĐẦU COPY TỪ DÒNG NÀY ========== -->
+<div id="chatbot-tu-van"></div>
+<script>
+(() => {
+  // ----- CHỈ SỬA 5 DÒNG NÀY, giữ nguyên dấu ngoặc kép -----
+  const DIA_CHI_CHATBOT = "http://localhost:8100";
+  const MA_WEBSITE      = "DAN_MA_WEBSITE_VAO_DAY";
+  const TIEU_DE         = "Tư vấn trực tuyến";
+  const LOI_CHAO        = "Dạ em chào anh/chị, anh/chị cần em tư vấn gì ạ?";
+  const MAU_CHINH       = "#1f5f4a";
+  // ----- KHÔNG SỬA TỪ ĐÂY TRỞ XUỐNG -----
+
+  const root = document.getElementById("chatbot-tu-van").attachShadow({ mode: "open" });
+  root.innerHTML = `
+    <style>
+      :host { all: initial }
+      * { box-sizing: border-box; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif }
+      [hidden] { display: none !important }
+      button { cursor: pointer; border: 0; color: #fff; background: var(--mau) }
+      button:focus-visible, textarea:focus-visible { outline: 3px solid #f2a900; outline-offset: 2px }
+      #mo { position: fixed; right: 20px; bottom: 20px; z-index: 2147483000; padding: 12px 20px; border-radius: 28px;
+            font-weight: 600; box-shadow: 0 4px 16px #0004 }
+      #khung { position: fixed; right: 20px; bottom: 20px; z-index: 2147483000; width: 370px; height: min(560px, calc(100dvh - 40px));
+               display: flex; flex-direction: column; overflow: hidden; background: #fff; color: #222; border-radius: 14px; box-shadow: 0 8px 32px #0005 }
+      #dau { display: flex; align-items: center; justify-content: space-between; padding: 6px 6px 6px 16px; color: #fff; background: var(--mau) }
+      #dau b { font-weight: 600 }
+      #dong { width: 44px; height: 44px; font-size: 22px; border-radius: 10px }
+      #tin { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px }
+      #tin div { max-width: 85%; padding: 9px 13px; border-radius: 12px; white-space: pre-wrap; overflow-wrap: anywhere }
+      .bot { align-self: flex-start; background: #f0f1f3 }
+      .khach { align-self: flex-end; color: #fff; background: var(--mau) }
+      form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid #ddd }
+      textarea { flex: 1; min-width: 0; height: 44px; padding: 9px 12px; resize: none; color: #222; background: #fff; border: 1px solid #888; border-radius: 10px }
+      form button { min-width: 60px; border-radius: 10px }
+      form button:disabled { opacity: .55; cursor: default }
+      @media (max-width: 480px) { #khung { inset: 0; width: 100%; height: 100dvh; border-radius: 0 } }
+    </style>
+    <button id="mo" type="button">Chat tư vấn</button>
+    <section id="khung" role="dialog" hidden>
+      <div id="dau"><b></b><button id="dong" type="button" aria-label="Đóng khung chat">×</button></div>
+      <div id="tin" role="log" aria-live="polite"></div>
+      <form><textarea maxlength="500" rows="1" aria-label="Câu hỏi" placeholder="Nhập câu hỏi"></textarea><button>Gửi</button></form>
+    </section>`;
+  const $ = s => root.querySelector(s), khung = $("#khung"), tin = $("#tin"), o = $("textarea"), gui = $("form button");
+  root.host.style.setProperty("--mau", MAU_CHINH);
+  $("#dau b").textContent = TIEU_DE;
+  khung.setAttribute("aria-label", TIEU_DE);
+
+  let maCuocChat = null;
+  function them(loai, chu) {                       // luôn chèn dạng chữ thuần, không bao giờ thành mã HTML
+    const d = document.createElement("div");
+    d.className = loai;
+    d.textContent = chu;
+    tin.append(d);
+    tin.scrollTop = loai === "khach" ? tin.scrollHeight : d.offsetTop - tin.offsetTop - 12;
+    return d;
+  }
+  them("bot", LOI_CHAO);
+
+  const mo = coMo => { khung.hidden = !coMo; $("#mo").hidden = coMo; (coMo ? o : $("#mo")).focus(); };
+  $("#mo").onclick = () => mo(true);
+  $("#dong").onclick = () => mo(false);
+  khung.onkeydown = e => { if (e.key === "Escape" && !e.isComposing) mo(false); };
+  o.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); } };
+
+  $("form").onsubmit = async e => {
+    e.preventDefault();
+    const cauHoi = o.value.trim();
+    if (!cauHoi || gui.disabled) return;
+    o.value = "";
+    gui.disabled = true;
+    them("khach", cauHoi);
+    const cho = them("bot", "Đang tra cứu...");
+    let traLoi = "Dạ hệ thống đang bận, anh/chị vui lòng thử lại sau ít phút ạ.";
+    try {
+      const r = await fetch(DIA_CHI_CHATBOT + "/v1/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Site-Key": MA_WEBSITE },
+        body: JSON.stringify({ conversation_id: maCuocChat, message: cauHoi }),
+        signal: AbortSignal.timeout(60000),
+      });
+      const kq = await r.json();
+      if (r.ok) { traLoi = kq.answer; maCuocChat = kq.conversation_id; }
+      else {
+        console.warn("Chatbot báo lỗi:", kq.error?.code, kq.error?.message);        // người kỹ thuật xem ở đây
+        if (kq.error?.code === "RATE_LIMITED") traLoi = "Dạ anh/chị đã hỏi khá nhiều, vui lòng quay lại sau ạ.";
+        if (kq.error?.code === "NOT_FOUND") maCuocChat = null;
+      }
+    } catch (loi) { console.warn("Không kết nối được chatbot:", loi); }
+    cho.remove();
+    them("bot", traLoi);
+    gui.disabled = false;
+  };
+})();
+</script>
+<!-- ========== HẾT PHẦN COPY ========== -->
+
+</body>
+</html>

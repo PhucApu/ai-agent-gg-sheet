@@ -1,0 +1,10 @@
+.env*
+.venv/
+.cache/
+.run/
+__pycache__/
+.pytest_cache/
+
+# Tự tạo khi chạy add-site hoặc add-sample
+demo/config.js
+demo/khung-chat.html

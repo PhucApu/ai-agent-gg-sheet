@@ -1,0 +1,17 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: chatbot
+      POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:?Chạy "uv run python -m app.cli setup" trước}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5455}:5432"
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d chatbot"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  db:

@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tiệm Trà Mộc An (trang thử nghiệm)</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%231d3a78'/%3E%3Ccircle cx='16' cy='16' r='11' fill='%23fff'/%3E%3Ccircle cx='16' cy='16' r='8.5' fill='%23b3611b'/%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: light;
+    --glaze: #f1f5f3;          /* men sứ trắng */
+    --paper: #fcfdfc;
+    --celadon: #c9dbd0;        /* men ngọc */
+    --cobalt: #1d3a78;         /* xanh lam vẽ gốm */
+    --cobalt-deep: #14295a;
+    --ink: #18223a;
+    --muted: #535f78;
+    --line: #d0dad6;
+    --tea: #a85a17;
+    --notice: #fbf0df;
+    --panel: 408px;
+    --display: "Palatino Linotype", "Noto Serif", Georgia, serif;
+    --body: "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; background: var(--glaze); color: var(--ink); font: 400 1rem/1.6 var(--body); }
+  h1, h2, p, ul, dl, dd { margin: 0; padding: 0; }
+  ul { list-style: none; }
+  button, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid var(--tea); outline-offset: 2px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  .solid { border: 0; border-radius: 6px; background: var(--cobalt); color: #fff; font-weight: 600; padding: .7rem 1.25rem; }
+  .solid:hover { background: var(--cobalt-deep); }
+  .quiet { border: 1px solid var(--line); border-radius: 6px; background: var(--paper); padding: .35rem .7rem; font-size: .875rem; }
+  .quiet:hover { border-color: var(--cobalt); }
+  [aria-disabled="true"] { opacity: .5; cursor: default; }
+
+  /* Trang giới thiệu */
+  .page { container-type: inline-size; min-height: 100vh; }
+  .chat-open .page { margin-right: var(--panel); }
+  .strip { background: var(--cobalt-deep); color: #fff; padding: .55rem 2.5rem; font-size: .875rem; }
+  .strip strong { margin-right: .5rem; }
+  .hero { position: relative; overflow: hidden; background: var(--celadon); }
+  .hero-text { position: relative; width: 56%; padding: 6rem 0 6rem 2.5rem; }
+  h1 { font: 700 clamp(2.5rem, 7.2cqi, 4.5rem)/1.08 var(--display); color: var(--cobalt); text-wrap: balance; }
+  .hero p { margin: 1.25rem 0 1.75rem; max-width: 30rem; font-size: 1.125rem; }
+  .plate { position: absolute; width: min(54cqi, 560px); right: -7cqi; top: 50%; translate: 0 -50%; }
+  .block { max-width: 60rem; padding: 3.5rem 2.5rem 0; }
+  .block:last-child { padding-bottom: 5rem; }
+  h2 { font: 700 1.625rem/1.25 var(--display); color: var(--cobalt); }
+  .block > p { margin: .4rem 0 1.25rem; color: var(--muted); }
+
+  .samples li { border-top: 1px solid var(--line); }
+  .samples li:last-child { border-bottom: 1px solid var(--line); }
+  .samples button { display: grid; grid-template-columns: 1fr 17rem; gap: .15rem 2rem; align-items: baseline; width: 100%;
+    padding: .85rem .5rem; border: 0; background: none; text-align: left; }
+  .samples button:not([aria-disabled="true"]):hover { background: var(--paper); }
+  .samples b { font-weight: 600; color: var(--cobalt); }
+  .samples span { font-size: .9rem; color: var(--muted); }
+
+  .legend { display: grid; grid-template-columns: max-content 1fr; gap: .7rem 2rem; }
+  .legend dt { font-weight: 600; }
+  .legend dd { color: var(--muted); }
+
+  @container (max-width: 640px) {
+    .strip { padding-inline: 1.25rem; }
+    .hero-text { width: auto; padding: 2.5rem 1.25rem 15rem; }
+    .plate { width: 25rem; right: -5rem; top: auto; bottom: -13rem; translate: none; }
+    .block { padding: 2.5rem 1.25rem 0; }
+    .block:last-child { padding-bottom: 7rem; }
+    .samples button { grid-template-columns: 1fr; padding-inline: 0; }
+    .legend { grid-template-columns: 1fr; gap: 0; }
+    .legend dd { margin-bottom: .9rem; }
+  }
+
+  /* Khung chat */
+  .launcher { position: fixed; right: 1.25rem; bottom: 1.25rem; box-shadow: 0 6px 20px rgb(20 41 90 / .28); }
+  .chat { position: fixed; inset: 0 0 0 auto; width: var(--panel); display: flex; flex-direction: column;
+    background: var(--paper); border-left: 1px solid var(--line); }
+  .chat header { display: flex; align-items: center; gap: .5rem; padding: .75rem .75rem .75rem 1.25rem; border-bottom: 1px solid var(--line); }
+  .chat header div { flex: 1; min-width: 0; }
+  .chat h2 { font-size: 1.2rem; }
+  .source { font-size: .8125rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .close { flex: none; width: 2.25rem; height: 2.25rem; display: grid; place-items: center; border: 0; border-radius: 6px; background: none; }
+  .close:hover { background: var(--glaze); }
+
+  .log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem; }
+  .log:focus-visible { outline-offset: -3px; }
+  .hello { color: var(--muted); }
+  .hello ul { display: none; margin-top: 1rem; }
+  .you, .bot, .notice { overflow-wrap: anywhere; white-space: pre-wrap; }
+  .you { align-self: flex-end; max-width: 85%; padding: .55rem .9rem; border-radius: 14px 14px 3px 14px; background: var(--cobalt); color: #fff; }
+  .bot { max-width: 95%; }
+  .meta { margin-top: .3rem; font-size: .8125rem; color: var(--muted); }
+  .notice { padding: .85rem 1rem; border-radius: 8px; background: var(--notice); }
+  .notice code { display: block; margin: .5rem 0; padding: .5rem .65rem; border-radius: 4px; background: var(--paper);
+    font: .8125rem/1.5 Consolas, ui-monospace, monospace; user-select: all; }
+  .notice .quiet { margin-top: .6rem; }
+  .notice a { color: var(--cobalt); font-weight: 600; }
+  .typing { color: var(--muted); }
+  .typing i { display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: var(--tea); animation: steep 1.2s ease-in-out infinite; }
+  .typing i:nth-child(2) { animation-delay: .15s; }
+  .typing i:nth-child(3) { animation-delay: .3s; margin-right: .6rem; }
+  @keyframes steep { 0%, 60%, 100% { opacity: .3; } 30% { opacity: 1; } }
+
+  .composer { padding: .75rem 1rem 1rem; border-top: 1px solid var(--line); }
+  .field { display: flex; align-items: flex-end; gap: .5rem; }
+  .field textarea { flex: 1; min-width: 0; min-height: 2.875rem; max-height: 9rem; resize: none; padding: .6rem .8rem;
+    border: 1px solid #8a96a8; border-radius: 6px; background: #fff; line-height: 1.5; }
+  .field textarea::placeholder { color: var(--muted); }
+  .field .solid { min-height: 2.875rem; }
+  .count { margin-top: .35rem; font-size: .8125rem; color: var(--muted); }
+
+  @media (max-width: 899px) {
+    .chat-open { overflow: hidden; }
+    .chat-open .page { margin-right: 0; }
+    .chat { width: 100%; height: 100dvh; inset: 0; border-left: 0; }
+    .chat .hello ul { display: grid; gap: .5rem; }
+    .chat .hello button { width: 100%; padding: .65rem .85rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--cobalt); text-align: left; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .typing i { animation: none; opacity: .7; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page" id="page">
+  <p class="strip"><strong>Trang thử nghiệm</strong> Tiệm Trà Mộc An là tiệm hư cấu. Trang này chỉ chạy trên máy của bạn.</p>
+
+  <main>
+    <section class="hero">
+      <!-- Chén trà nhìn từ trên xuống -->
+      <svg class="plate" viewBox="-260 -260 520 520" aria-hidden="true">
+        <defs>
+          <radialGradient id="tea" cx=".42" cy=".38" r=".7">
+            <stop offset="0" stop-color="#d9973f"/><stop offset=".6" stop-color="#b96a1f"/><stop offset="1" stop-color="#8d4912"/>
+          </radialGradient>
+          <g id="petal">
+            <path d="M0-217C17-202 18-184 0-168C-18-184-17-202 0-217Z" fill="#1d3a78"/>
+            <path d="M0-207V-178" stroke="#fcfdfc" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cy="-160" r="3" cx="0" fill="#1d3a78" transform="rotate(7.5)"/>
+          </g>
+          <g id="six">
+            <use href="#petal"/><use href="#petal" transform="rotate(60)"/><use href="#petal" transform="rotate(120)"/>
+            <use href="#petal" transform="rotate(180)"/><use href="#petal" transform="rotate(240)"/><use href="#petal" transform="rotate(300)"/>
+          </g>
+        </defs>
+        <circle cx="8" cy="14" r="246" fill="#14295a" opacity=".14"/>
+        <circle r="246" fill="#fcfdfc"/>
+        <circle r="236" fill="none" stroke="#1d3a78" stroke-width="5"/>
+        <circle r="227" fill="none" stroke="#1d3a78" stroke-width="1.5"/>
+        <use href="#six"/><use href="#six" transform="rotate(15)"/><use href="#six" transform="rotate(30)"/><use href="#six" transform="rotate(45)"/>
+        <circle r="150" fill="none" stroke="#1d3a78" stroke-width="1.5"/>
+        <circle cx="7" cy="12" r="131" fill="#14295a" opacity=".16"/>
+        <circle r="130" fill="#fff"/>
+        <circle r="125" fill="none" stroke="#1d3a78" stroke-width="3"/>
+        <circle r="112" fill="url(#tea)"/>
+        <path d="M-84-38A92 92 0 0 1-30-87" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".45"/>
+        <path d="M22 34C38 18 62 18 76 30C62 46 38 48 22 34Z" fill="#4c5b23"/>
+        <path d="M-6 58C-2 42 14 34 26 40C22 56 8 64-6 58Z" fill="#657632"/>
+      </svg>
+      <div class="hero-text">
+        <h1>Tiệm Trà Mộc An</h1>
+        <p>Tiệm có trà gì, giá bao nhiêu, giao hàng ra sao? Mọi thông tin đều nằm ở chatbot, bạn cứ hỏi.</p>
+        <button type="button" class="solid" data-open>Đặt câu hỏi</button>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="h-samples">
+      <h2 id="h-samples">Thử các câu này</h2>
+      <p>Bấm vào một câu để gửi. Phần chữ nhỏ cho biết câu đó kiểm tra điều gì.</p>
+      <ul class="samples" id="samples"></ul>
+    </section>
+
+    <section class="block" aria-labelledby="h-legend">
+      <h2 id="h-legend">Đọc kết quả dưới mỗi câu trả lời</h2>
+      <p>Dưới mỗi câu trả lời có một dòng nhỏ ghi kết quả và thời gian chờ.</p>
+      <dl class="legend" id="legend"></dl>
+    </section>
+  </main>
+</div>
+
+<button type="button" class="solid launcher" id="launcher" data-open hidden>Hỏi chatbot</button>
+
+<aside class="chat" id="chat" aria-labelledby="h-chat" hidden>
+  <header>
+    <div>
+      <h2 id="h-chat">Hỏi tiệm trà</h2>
+      <p class="source" id="source" hidden></p>
+    </div>
+    <button type="button" class="quiet" id="fresh">Cuộc trò chuyện mới</button>
+    <button type="button" class="close" id="close" aria-label="Đóng khung chat">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+  </header>
+  <div class="log" id="log" role="log" aria-live="polite" aria-label="Nội dung trò chuyện" tabindex="0"></div>
+  <p class="sr" id="status" role="status"></p>
+  <form class="composer" id="composer">
+    <label class="sr" for="message">Câu hỏi của bạn</label>
+    <div class="field">
+      <textarea id="message" rows="1" maxlength="500" placeholder="Nhập câu hỏi" enterkeyhint="send" autocomplete="off" aria-describedby="count"></textarea>
+      <button type="submit" class="solid" id="submit">Gửi</button>
+    </div>
+    <p class="count" id="count" hidden></p>
+  </form>
+</aside>
+
+<noscript><p style="padding:1rem">Trang này cần bật JavaScript để chạy khung chat.</p></noscript>
+
+<!-- File này do lệnh add-site tạo ra. Thiếu file thì khung chat hiện hướng dẫn. -->
+<script src="config.js"></script>
+<script>
+(() => {
+  "use strict";
+
+  // Sửa câu hỏi mẫu ở đây cho hợp với dữ liệu trong sheet.
+  const SAMPLES = [
+    ["Có loại trà nào dưới 200k không ạ?", "Lọc theo giá"],
+    ["Trà sen Tây Hồ với trà lài sớm mai khác nhau thế nào?", "So sánh hai sản phẩm"],
+    ["Cuối tuần tiệm mở cửa mấy giờ?", "Tra giờ mở cửa"],
+    ["Mình ở tỉnh thì ship bao nhiêu tiền, mấy ngày nhận được?", "Tra chính sách giao hàng"],
+    ["tra nao uong buoi toi khong bi mat ngu", "Hiểu câu gõ không dấu"],
+    ["Tiệm có dạy pha trà cho người mới không?", "Sheet không có thì phải nói chưa có, không được đoán"],
+  ];
+
+  const OUTCOMES = {
+    answered:     ["Trả lời được", "Chatbot tìm thấy thông tin trong sheet."],
+    no_info:      ["Sheet chưa có thông tin", "Nếu khách hay hỏi câu này, bạn nên bổ sung vào sheet."],
+    clarify:      ["Cần hỏi lại", "Câu hỏi chưa đủ rõ nên chatbot hỏi thêm."],
+    off_topic:    ["Ngoài phạm vi", "Câu hỏi không liên quan tới tiệm."],
+    smalltalk:    ["Chào hỏi", "Khách chào hoặc cảm ơn, không cần tra sheet."],
+    check_failed: ["Bị chặn khi kiểm tra", "Câu trả lời có chỗ không khớp với sheet nên hệ thống thay bằng câu mời liên hệ."],
+    error:        ["Hệ thống lỗi", "AI gặp lỗi hoặc quá 30 giây, chatbot gửi câu báo bận."],
+  };
+
+  const WAIT_LIMIT = 60_000;   // máy chủ tự dừng ở khoảng 30 giây, đây chỉ là chốt chặn cuối
+  const RUN = "uv run python -m app.run";
+  const CLI = "uv run python -m app.cli";
+
+  const config = window.CHATBOT || {};
+  const api = String(config.api || "").replace(/\/+$/, "");
+  const siteKey = String(config.siteKey || "").trim();
+  const ready = Boolean(api && siteKey);
+
+  const $ = id => document.getElementById(id);
+  const [page, chat, log, box, count, status, launcher] = ["page", "chat", "log", "message", "count", "status", "launcher"].map($);
+  const small = matchMedia("(max-width: 899px)");
+  let conversation = null;     // mã cuộc trò chuyện do máy chủ cấp
+  let pending = null;          // AbortController của câu đang chờ
+
+  // Mọi chữ đều đi qua append() nên trở thành chữ thuần, không bao giờ thành HTML.
+  function el(tag, className, ...children) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    node.append(...children);
+    return node;
+  }
+  const code = text => el("code", "", text);
+  function button(className, text, onClick) {
+    const b = el("button", className, text);
+    b.type = "button";
+    b.addEventListener("click", onClick);
+    return b;
+  }
+
+  // --- Mở và đóng khung chat ---------------------------------------------------
+
+  function layout() {
+    const open = !chat.hidden;
+    document.body.classList.toggle("chat-open", open);
+    launcher.hidden = open;
+    page.inert = open && small.matches;          // trên điện thoại khung chat che cả trang
+    if (page.inert) { chat.setAttribute("role", "dialog"); chat.setAttribute("aria-modal", "true"); }
+    else { chat.removeAttribute("role"); chat.removeAttribute("aria-modal"); }
+  }
+  function openChat(focusOn) {
+    chat.hidden = false;
+    layout();
+    focusOn?.focus();
+  }
+  function closeChat() {
+    chat.hidden = true;
+    layout();
+    launcher.focus();
+  }
+
+  // --- Hiển thị ------------------------------------------------------------------
+
+  const seconds = ms => `${(Math.max(ms, 100) / 1000).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} giây`;
+  function waitText(s) {
+    if (s < 90) return `${s} giây`;
+    if (s < 5400) return `${Math.round(s / 60)} phút`;
+    return `${Math.round(s / 3600)} giờ`;
+  }
+
+  function show(node) {
+    log.append(node);
+    // Câu trả lời dài thì hiện từ đầu câu, không nhảy xuống cuối.
+    const top = node.offsetTop - log.offsetTop - 12;
+    log.scrollTop = Math.min(top, log.scrollHeight);
+  }
+
+  function sampleButton(text, note) {
+    const b = button("", "", () => {
+      if (pending) return;
+      if (small.matches || chat.hidden) openChat(log);
+      send(text);
+    });
+    b.dataset.sample = "";
+    b.append(...(note ? [el("b", "", text), el("span", "", note)] : [text]));
+    return b;
+  }
+
+  function setPending(controller) {
+    pending = controller;
+    for (const b of document.querySelectorAll("[data-sample], #submit"))
+      b.setAttribute("aria-disabled", String(!ready || Boolean(pending)));
+  }
+
+  function startOver() {
+    pending?.abort();
+    conversation = null;
+    status.textContent = "";
+    log.replaceChildren(ready ? hello() : missingConfig());
+    setPending(null);
+  }
+
+  function hello() {
+    return el("div", "hello",
+      el("p", "", "Bạn muốn hỏi gì về trà, giá hay giao hàng? Một câu trả lời có thể mất tới 30 giây."),
+      el("ul", "", ...SAMPLES.map(([text]) => el("li", "", sampleButton(text)))));
+  }
+
+  function missingConfig() {
+    return el("div", "notice",
+      "Trang này chưa được nối với chatbot nào. Mở cửa sổ lệnh ở thư mục dự án và chạy:",
+      code(`${CLI} add-sample`),
+      "Lệnh này tạo chatbot từ Google Sheet mẫu. Muốn dùng sheet của bạn thì chạy:",
+      code(`${CLI} add-site "LINK_GOOGLE_SHEET"`),
+      "Chạy xong thì tải lại trang.\n",
+      button("quiet", "Tải lại trang", () => location.reload()));
+  }
+
+  function typing() {
+    const text = el("span", "", "Đang tra cứu");
+    const node = el("div", "typing", el("i"), el("i"), el("i"), text);
+    node.setAttribute("aria-hidden", "true");
+    const started = performance.now();
+    const timer = setInterval(() => {
+      const s = Math.round((performance.now() - started) / 1000);
+      text.textContent = s < 10 ? `Đang tra cứu, ${s} giây` : `Vẫn đang tra cứu, ${s} giây (có thể tới 30 giây)`;
+    }, 1000);
+    return { node, stop() { clearInterval(timer); node.remove(); } };
+  }
+
+  // --- Gọi chatbot -----------------------------------------------------------------
+
+  async function send(text, isRetry = false) {
+    const question = text.trim();
+    if (!ready || pending || !question) return;
+
+    const turn = new AbortController();
+    setPending(turn);
+    log.querySelector(".hello")?.remove();
+    log.querySelectorAll("[data-retry]").forEach(b => b.remove());
+    if (!isRetry) show(el("div", "you", el("span", "sr", "Bạn hỏi: "), question));
+    const wait = typing();
+    show(wait.node);
+    status.textContent = "Chatbot đang tra cứu.";
+
+    const started = performance.now();
+    const alarm = setTimeout(() => turn.abort(), WAIT_LIMIT);
+    let reply;
+    try {
+      reply = await ask(question, turn.signal);
+    } catch {
+      if (pending === turn) reply = turn.signal.aborted
+        ? { code: "TIMEOUT", why: ["Chờ quá lâu mà chưa có câu trả lời. Bạn gửi lại giúp nhé."] }
+        : await whyUnreachable();
+    }
+    clearTimeout(alarm);
+    wait.stop();
+    if (pending !== turn) return;                // đã bấm "Cuộc trò chuyện mới" trong lúc chờ
+    const took = seconds(performance.now() - started);
+    status.textContent = "";
+
+    if (reply.why) {
+      const again = button("quiet", "Gửi lại", () => { send(question, true); box.focus(); });
+      again.dataset.retry = "";
+      show(el("div", "", el("div", "notice", ...reply.why, el("br"), again), el("p", "meta", `Mã lỗi: ${reply.code} · ${took}`)));
+    } else {
+      const label = OUTCOMES[reply.outcome]?.[0] ?? reply.outcome;
+      show(el("div", "", el("div", "bot", reply.answer), el("p", "meta", `${label} · ${took}`)));
+    }
+    setPending(null);
+  }
+
+  async function ask(message, signal) {
+    const res = await fetch(`${api}/v1/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Site-Key": siteKey },
+      body: JSON.stringify({ conversation_id: conversation, message }),
+      signal,
+    });
+    const body = await res.json().catch(e => { if (signal.aborted) throw e; return null; });
+    if (res.ok && typeof body?.answer === "string") {
+      if (!signal.aborted) conversation = body.conversation_id;
+      return { answer: body.answer, outcome: String(body.outcome) };
+    }
+    const error = body?.error ?? {};
+    return explain(error.code || `HTTP_${res.status}`, error.message || "", Number(res.headers.get("Retry-After")));
+  }
+
+  function explain(errorCode, message, retryAfter) {
+    const why = {
+      LLM_NOT_CONFIGURED: () => ["Chưa nhập API key của Claude nên chatbot chưa trả lời được. Mở cửa sổ lệnh ở thư mục dự án và chạy:",
+        code(`${CLI} set-key`), "Nhập xong thì bấm Gửi lại. Đừng dán key vào khung chat này."],
+      KNOWLEDGE_NOT_READY: () => ["Chatbot chưa có dữ liệu. Nếu vừa tạo chatbot, hãy chờ nạp xong rồi gửi lại. Nếu đã chờ lâu, chạy lệnh này để nạp lại và xem lỗi:",
+        code(`${CLI} ingest`)],
+      RATE_LIMITED: () => [message || "Đã hỏi quá nhiều.", retryAfter > 0 ? ` Thử lại sau khoảng ${waitText(retryAfter)}.` : ""],
+      NOT_FOUND: () => {
+        conversation = null;
+        return ["Cuộc trò chuyện này không còn trên máy chủ. Bấm Gửi lại để hỏi trong một cuộc mới."];
+      },
+      INVALID_KEY: () => refused(),
+      ORIGIN_NOT_ALLOWED: () => refused(),
+      INTERNAL: () => ["Hệ thống gặp lỗi. Xem chi tiết ở cửa sổ lệnh đang chạy app.run."],
+    }[errorCode];
+    return { code: errorCode, why: why ? why() : [message || "Máy chủ trả về nội dung không đọc được. Xem chi tiết ở cửa sổ lệnh đang chạy app.run."] };
+  }
+
+  // Trình duyệt không cho đọc lỗi khi mã website sai, địa chỉ trang không được phép hoặc máy chủ hỏng giữa chừng.
+  // Vì vậy hỏi thử máy chủ có đang chạy không, rồi hướng dẫn theo từng trường hợp.
+  async function whyUnreachable() {
+    const running = await fetch(`${api}/v1/health`, { mode: "no-cors", cache: "no-store", signal: AbortSignal.timeout(4000) })
+      .then(() => true, () => false);
+    if (running) return { code: "BLOCKED", why: refused() };
+    return { code: "OFFLINE", why: ["Không kết nối được với chatbot. Có thể hệ thống chưa chạy hoặc đã tắt. Mở Docker Desktop, rồi chạy ở thư mục dự án:",
+      code(RUN), "Khi thấy chữ \"Đã sẵn sàng\" thì bấm Gửi lại."] };
+  }
+
+  function refused() {
+    if (location.hostname !== "localhost") {
+      const right = `http://localhost:${location.port || 8102}/`;
+      const link = el("a", "", right);
+      link.href = right;
+      return ["Chatbot chỉ nhận câu hỏi từ địa chỉ localhost. Hãy mở trang này ở ", link];
+    }
+    return ["Chatbot đang chạy nhưng không nhận câu hỏi từ trang này. Hãy tải lại trang rồi hỏi lại. ",
+      "Nếu vẫn lỗi, mã website trong demo/config.js có thể đã cũ, hoặc hệ thống gặp lỗi: xem cửa sổ lệnh đang chạy app.run."];
+  }
+
+  // --- Ô nhập ------------------------------------------------------------------------
+
+  function resize() {
+    box.style.height = "auto";
+    box.style.height = `${box.scrollHeight + 2}px`;
+    count.hidden = box.value.length < 400;
+    count.textContent = `${box.value.length}/${box.maxLength} ký tự`;
+  }
+  box.addEventListener("input", resize);
+  box.addEventListener("keydown", e => {
+    // isComposing: bộ gõ tiếng Việt đang ghép dấu, Enter lúc này chưa phải là gửi.
+    if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+    e.preventDefault();
+    $("composer").requestSubmit();
+  });
+  $("composer").addEventListener("submit", e => {
+    e.preventDefault();
+    if (!ready || pending || !box.value.trim()) return;
+    send(box.value);
+    box.value = "";
+    resize();
+    box.focus();
+  });
+
+  $("fresh").addEventListener("click", () => { startOver(); box.focus(); });
+  $("close").addEventListener("click", closeChat);
+  chat.addEventListener("keydown", e => { if (e.key === "Escape" && !e.isComposing) closeChat(); });
+  document.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => openChat(ready ? box : log)));
+  small.addEventListener("change", layout);
+
+  // --- Khởi động ---------------------------------------------------------------------
+
+  $("samples").append(...SAMPLES.map(([text, note]) => el("li", "", sampleButton(text, note))));
+  for (const [label, help] of Object.values(OUTCOMES)) $("legend").append(el("dt", "", label), el("dd", "", help));
+  if (ready && config.name) { $("source").textContent = `Nguồn: ${config.name}`; $("source").hidden = false; }
+  if (!ready) { box.disabled = true; $("fresh").hidden = true; }
+  startOver();
+  if (!small.matches) openChat(); else layout();
+})();
+</script>
+</body>
+</html>

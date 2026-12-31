@@ -1,0 +1,27 @@
+[project]
+name = "ai-agent-excel"
+version = "0.1.0"
+description = "Chatbot tư vấn chỉ có API, lấy dữ liệu từ Google Sheet"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "anthropic",
+  "cryptography",
+  "fastapi",
+  "httpx",
+  "openpyxl",
+  "psycopg[binary,pool]",
+  "python-dotenv",
+  "sentence-transformers",
+  "tzdata",
+  "uvicorn",
+]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
