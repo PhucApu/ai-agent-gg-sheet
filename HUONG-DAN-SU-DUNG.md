@@ -13,7 +13,7 @@ Tài liệu này dành cho người không rành kỹ thuật. Bạn chỉ cần
 | Đổi sang Google Sheet của mình | [4. Dùng Google Sheet của bạn](#4-dùng-google-sheet-của-bạn) |
 | Gắn khung chat vào website | [5. Gắn chatbot vào website](#5-gắn-chatbot-vào-website) |
 | Xem khách hỏi gì, tốn bao nhiêu tiền | [6. Theo dõi và chi phí](#6-theo-dõi-và-chi-phí) |
-| Đổi API key, đổi khóa quản trị | [8. Giữ an toàn](#8-giữ-an-toàn) |
+| Đổi API key, đổi hãng AI, đổi khóa quản trị | [8. Giữ an toàn](#8-giữ-an-toàn) |
 | Chatbot không chạy | [7. Khi gặp lỗi](#7-khi-gặp-lỗi) |
 
 ---
@@ -24,7 +24,7 @@ Hãy hình dung chatbot như một nhân viên tư vấn mới:
 
 - **Google Sheet là cuốn sổ tay** bạn đưa cho nhân viên: bảng giá, câu hỏi thường gặp, giờ mở cửa.
 - **"Nạp dữ liệu" là lúc nhân viên đọc và ghi nhớ cuốn sổ.** Bạn sửa sổ xong mà chưa nạp lại thì nhân viên vẫn trả lời theo bản cũ.
-- **Claude là bộ não** giúp nhân viên hiểu câu hỏi và nói chuyện tự nhiên. Mỗi câu trả lời tốn một ít tiền trả cho Claude.
+- **AI là bộ não** giúp nhân viên hiểu câu hỏi và nói chuyện tự nhiên. Bạn chọn một trong bốn hãng: Claude, OpenAI (ChatGPT), Google Gemini, DeepSeek. Mỗi câu trả lời tốn một ít tiền trả cho hãng đó.
 - **Trong sổ không có thì nhân viên nói là chưa có thông tin**, không được đoán.
 
 Một vài từ bạn sẽ gặp:
@@ -33,7 +33,7 @@ Một vài từ bạn sẽ gặp:
 |---|---|
 | **PowerShell** (hay Terminal) | Cửa sổ nền tối để gõ lệnh. Bạn chỉ cần dán lệnh vào rồi bấm Enter |
 | **Docker Desktop** | Phần mềm giữ kho dữ liệu của chatbot. Phải mở nó trước |
-| **API key của Claude** | Như số thẻ trả tiền cho Claude. **Phải giữ bí mật** |
+| **API key** | Như số thẻ trả tiền cho hãng AI. Mỗi hãng có key riêng. **Phải giữ bí mật** |
 | **Khóa quản trị** | Chìa khóa để chỉnh sửa chatbot. **Phải giữ bí mật** |
 | **Mã website** (`site_...`) | Tên riêng của chatbot, để website biết cần gọi chatbot nào. Không phải bí mật |
 | **localhost** | Nghĩa là "chính máy tính này". Địa chỉ có chữ này thì chỉ máy của bạn mở được |
@@ -161,15 +161,36 @@ Thay phần trong ngoặc kép bằng link và tên của bạn:
 uv run python -m app.cli add-site "DÁN_LINK_SHEET_VÀO_ĐÂY" --name "Tên cửa hàng"
 ```
 
-Lệnh này nạp dữ liệu, dùng API key bạn đã nhập, chọn model Haiku cho rẻ, nối trang thử và đoạn mã ở phần 5 với chatbot mới, rồi tự mở trang thử.
+Lệnh này nạp dữ liệu, dùng API key bạn đã nhập, chọn model rẻ của hãng đó, nối trang thử và đoạn mã ở phần 5 với chatbot mới, rồi tự mở trang thử.
 
-Nếu màn hình báo **"Chatbot chưa có API key của Claude"** thì chạy thêm lệnh dưới. Khi dán key, **màn hình không hiện gì là đúng**, bạn cứ bấm Enter:
+Nếu màn hình báo **"Chatbot chưa có API key"** thì chạy thêm lệnh dưới, gõ số để chọn hãng AI rồi dán key. Khi dán key, **màn hình không hiện gì là đúng**, bạn cứ bấm Enter:
 
 ```powershell
 uv run python -m app.cli set-key
 ```
 
-Từ lúc này, mọi lệnh đều áp dụng cho chatbot mới tạo.
+Từ lúc này, các lệnh đều áp dụng cho chatbot mới tạo. Muốn chọn chatbot khác thì thêm `--site "Tên cửa hàng"` vào cuối lệnh.
+
+### 4.5. Chọn hãng AI cho từng website
+
+Mỗi website dùng được một hãng AI và một key riêng. Xem website nào đang dùng hãng nào:
+
+```powershell
+uv run python -m app.cli sites
+```
+
+Dùng key của hãng khác cho một website (thay `openai` bằng `claude`, `gemini` hoặc `deepseek` nếu cần). Lệnh sẽ hỏi key, bạn dán vào rồi bấm Enter:
+
+```powershell
+uv run python -m app.cli set-key openai --site "Tên cửa hàng"
+```
+
+Lần sau chỉ muốn đổi qua lại giữa các hãng thì làm hai bước:
+
+1. Nhập key dùng chung của từng hãng một lần, bằng `uv run python -m app.cli set-key` không kèm tên website. Website đang dùng hãng khác sẽ không bị đổi.
+2. Chuyển website sang hãng bạn muốn: `uv run python -m app.cli set-model gemini --site "Tên cửa hàng"`.
+
+> Mới chỉ có Claude được hỏi thử bằng key thật. Khi chuyển sang hãng khác, bạn hãy hỏi thử khoảng 10 câu khách hay hỏi rồi so với sheet, trước khi mở cho khách.
 
 ---
 
@@ -240,7 +261,7 @@ Ba điều hay sai:
 | `LOI_CHAO` | Câu chào khi khách mở khung chat | `Dạ em chào anh/chị ạ!` |
 | `MAU_CHINH` | Mã màu của thương hiệu, nên chọn màu đậm vì chữ trên nút màu trắng | `#1f5f4a` |
 
-> **Không bao giờ dán API key của Claude hay khóa quản trị vào website.** Ai cũng xem được mã của một trang web. Đoạn mã này chỉ cần mã website.
+> **Không bao giờ dán API key hay khóa quản trị vào website.** Ai cũng xem được mã của một trang web. Đoạn mã này chỉ cần mã website.
 
 ### 5.5. Bước 3: dán vào website
 
@@ -296,16 +317,18 @@ Số điện thoại và email khách gõ vào được che trước khi lưu. C
 
 | Model | Mỗi câu hỏi | 1.000 câu hỏi |
 |---|---|---|
-| **Haiku 5.5** (nên dùng) | khoảng 0,0014 USD | khoảng 1,4 USD |
-| **Opus 5.6** | khoảng 0,046 USD | khoảng 46 USD |
+| **Claude Haiku 5.5** (nên dùng) | khoảng 0,0014 USD | khoảng 1,4 USD |
+| **Claude Opus 5.6** | khoảng 0,046 USD | khoảng 46 USD |
 
-Đây là số đo trên sheet mẫu ngày 31/12/2026, sheet lớn hơn có thể tốn hơn. Số tiền chính xác xem ở trang quản lý API của Claude. Bạn nên đặt luôn mức chi tối đa mỗi tháng ở trang đó.
+Đây là số đo trên sheet mẫu ngày 31/12/2026, sheet lớn hơn có thể tốn hơn. Các hãng khác chưa được đo, bảng giá của họ nằm ở [README.md](README.md). Số tiền chính xác xem ở trang quản lý API của hãng bạn dùng. Bạn nên đặt luôn mức chi tối đa mỗi tháng ở trang đó.
 
 Đổi model lúc nào cũng được, không cần nhập lại API key:
 
 ```powershell
 uv run python -m app.cli set-model haiku
 ```
+
+Thay `haiku` bằng tên hãng như `openai`, `gemini` để đổi hãng, xem [mục 4.5](#45-chọn-hãng-ai-cho-từng-website).
 
 ### Giới hạn có sẵn
 
@@ -370,7 +393,7 @@ Cũng làm như mục 5.3, với nội dung `{"status": "paused"}`. Mở lại b
 **Nên làm**
 
 - Sao lưu file `.env` vào nơi an toàn, ví dụ trình quản lý mật khẩu. Mất file này thì phải cài lại từ đầu.
-- Đặt mức chi tối đa mỗi tháng ở trang quản lý API của Claude.
+- Đặt mức chi tối đa mỗi tháng ở trang quản lý API của hãng AI bạn dùng.
 - Báo cho khách biết họ đang nói chuyện với trợ lý tự động.
 
 **Không nên làm**
@@ -383,7 +406,7 @@ Cũng làm như mục 5.3, với nội dung `{"status": "paused"}`. Mở lại b
 
 | Khóa bị lộ | Cần làm |
 |---|---|
-| API key của Claude | Vào trang [API keys](https://platform.claude.com/keys/api-keys) xóa key đó, tạo key mới, rồi chạy `uv run python -m app.cli set-key` |
+| API key | Vào trang của hãng AI ([Claude](https://platform.claude.com/keys/api-keys), [OpenAI](https://platform.openai.com/api-keys), [Gemini](https://aistudio.google.com/apikeys), [DeepSeek](https://platform.deepseek.com/api_keys)) xóa key đó, tạo key mới, rồi chạy `uv run python -m app.cli set-key`. Website có key riêng thì thêm `--site "Tên cửa hàng"` |
 | Khóa quản trị | Chạy `uv run python -m app.cli set-key admin`, để trống rồi bấm Enter. Khóa cũ hết tác dụng ngay |
 | Cả file `.env` | Làm cả hai việc trên. Sau đó tắt chatbot, chạy `uv run python -m app.cli set-key database` và `uv run python -m app.cli set-key master`, rồi bật lại |
 
@@ -400,9 +423,10 @@ Mở PowerShell trong thư mục dự án. Trừ lệnh đầu tiên, các lện
 | Chấp nhận dữ liệu bị giữ lại | `uv run python -m app.cli ingest --force` |
 | Hỏi thử một câu | `uv run python -m app.cli ask "Trà sen giá bao nhiêu?"` |
 | Xem khách đã hỏi gì | `uv run python -m app.cli history --limit 20` |
-| Nhập hoặc đổi API key của Claude | `uv run python -m app.cli set-key` |
+| Xem các chatbot và hãng AI đang dùng | `uv run python -m app.cli sites` |
+| Nhập hoặc đổi API key | `uv run python -m app.cli set-key` |
 | Đổi khóa quản trị | `uv run python -m app.cli set-key admin` |
-| Đổi model | `uv run python -m app.cli set-model haiku` |
+| Đổi model hoặc đổi hãng AI | `uv run python -m app.cli set-model haiku` |
 | Chép khóa quản trị | `uv run python -m app.cli copy-admin-key` |
 | Tạo chatbot từ sheet mẫu | `uv run python -m app.cli add-sample` |
 | Tạo chatbot từ sheet của bạn | `uv run python -m app.cli add-site "LINK" --name "Tên"` |

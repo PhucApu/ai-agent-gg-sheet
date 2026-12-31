@@ -3,6 +3,8 @@ from fastapi import FastAPI
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import HTMLResponse
 
+from .llm import PROVIDERS
+
 INTRO = """Trang này gọi thẳng vào chatbot đang chạy trên máy bạn. **Bấm Execute là thao tác thật**, dữ liệu sẽ thay đổi thật.
 
 **Bắt đầu trong 3 bước**
@@ -15,7 +17,7 @@ Tải lại trang thì phải nhập khóa lại. Khóa quản trị có toàn q
 
 GROUPS = {
     "Hỏi đáp": "API mà website của bạn gọi khi khách đặt câu hỏi.",
-    "Chatbot": "Tạo, xem, sửa chatbot và chọn model.",
+    "Chatbot": "Tạo, xem, sửa chatbot, chọn hãng AI và model.",
     "Nạp dữ liệu": "Đọc lại Google Sheet và xem kết quả nạp.",
     "Lịch nạp": "Tự động nạp lại dữ liệu theo giờ.",
     "Sheet và tab": "Thêm sheet, xem và chỉnh cách đọc từng tab.",
@@ -31,15 +33,17 @@ ERRORS = {
     "SITE_PAUSED": (403, "Chatbot đang tạm dừng"),
     "NOT_FOUND": (404, "Không tồn tại hoặc không thuộc về bạn"),
     "KNOWLEDGE_NOT_READY": (409, "Chatbot chưa có dữ liệu"),
-    "LLM_NOT_CONFIGURED": (409, "Chưa nhập API key của Claude"),
+    "LLM_NOT_CONFIGURED": (409, "Chưa nhập API key của hãng AI"),
     "SOURCE_EXISTS": (409, "Sheet này đã được thêm"),
-    "INVALID_LLM_KEY": (422, "Claude từ chối API key"),
+    "INVALID_LLM_KEY": (422, "Hãng AI từ chối API key"),
     "INVALID_LLM_MODEL": (422, "Không dùng được model này"),
-    "LLM_PROVIDER_NOT_SUPPORTED": (422, "Chưa hỗ trợ nhà cung cấp này"),
+    "LLM_PROVIDER_NOT_SUPPORTED": (422, "Chưa hỗ trợ hãng AI này"),
     "RATE_LIMITED": (429, "Vượt giới hạn, xem Retry-After để biết số giây cần chờ"),
     "LLM_UNAVAILABLE": (503, "Chưa kiểm tra được API key, thử lại sau"),
 }
 LLM_ERRORS = ("INVALID_LLM_KEY", "INVALID_LLM_MODEL", "LLM_PROVIDER_NOT_SUPPORTED", "LLM_UNAVAILABLE")
+
+VENDORS = "\n".join(f"| {v.name} | `{p}` | {', '.join(f'`{m}`' for m in v.models.values())} |" for p, v in PROVIDERS.items())
 
 ID = "0f8b1c1e-0000-4000-8000-000000000001"
 QUEUED = {"job_id": ID, "status": "queued"}
@@ -72,15 +76,16 @@ ROUTES = {
                  None, {"id": ID, "name": "Tiệm Trà Mộc An", "llm": {"provider": "anthropic", "model": "claude-haiku-5-5", "key_last4": "x7Qa"}}, ()),
     ("post", "/v1/sites"): (
         "Chatbot", "Tạo chatbot mới", "Chỉ `sheet_url` là bắt buộc. Sheet phải mở ở chế độ bất kỳ ai có đường liên kết. Hệ thống tự nạp dữ liệu lần đầu.\n\n"
-        "Không nên gõ API key của Claude ở trang này vì chữ hiện rõ trên màn hình. Hãy dùng lệnh `set-key`.",
+        "Không nên gõ API key của hãng AI ở trang này vì chữ hiện rõ trên màn hình. Hãy dùng lệnh `set-key`.",
         {"sheet_url": "https://docs.google.com/spreadsheets/d/DAN_ID_VAO_DAY/edit", "name": "Chatbot mới"},
         {"id": ID, "site_key": "site_...", "llm": None, "source": {"id": ID}, "ingest": QUEUED}, ("INVALID_SHEET_URL", *LLM_ERRORS)),
     ("patch", S): (
         "Chatbot", "Sửa chatbot", "Chỉ gửi những trường muốn đổi. Ví dụ `{\"status\": \"paused\"}` để tạm dừng, `{\"status\": \"active\"}` để mở lại.\n\n"
         "`allowed_origins` thay **toàn bộ** danh sách cũ, nhớ ghi lại cả tên miền đang dùng.", {"daily_limit": 300}, None, ()),
     ("put", S + "/llm"): (
-        "Chatbot", "Đổi model hoặc API key", "Bỏ trống `api_key` thì dùng lại key đã lưu. Bỏ trống `model` thì giữ model đang dùng.\n\n"
-        "Model: `claude-haiku-5-5` (rẻ nhất), `claude-sonnet-5-6`, `claude-opus-5-6`.",
+        "Chatbot", "Đổi hãng AI, model hoặc API key", "Mỗi chatbot dùng một hãng và một key riêng. Đổi sang hãng khác thì phải gửi kèm `api_key` của hãng đó. "
+        "Vẫn dùng hãng cũ thì bỏ trống `api_key` là dùng lại key đã lưu, bỏ trống `model` là giữ model đang dùng.\n\n"
+        "| Hãng | `provider` | `model`, rẻ nhất đứng đầu |\n|---|---|---|\n" + VENDORS,
         {"provider": "anthropic", "model": "claude-haiku-5-5"}, {"provider": "anthropic", "model": "claude-haiku-5-5", "key_last4": "x7Qa"}, LLM_ERRORS),
     ("delete", S): ("Chatbot", "Xóa chatbot", "**Không khôi phục được.** Xóa luôn dữ liệu đã nạp, API key và toàn bộ lịch sử hỏi đáp. Google Sheet của bạn không bị ảnh hưởng.",
                     None, None, ()),
@@ -126,8 +131,8 @@ FIELDS = {
     "message": "Câu hỏi, tối đa 500 ký tự", "conversation_id": "Bỏ trống ở câu đầu tiên", "sheet_url": "Link Google Sheet", "name": "Tên chatbot",
     "allowed_origins": "Tên miền được phép gọi, ví dụ https://tiemtra.vn", "fallback_message": "Câu trả lời khi không đủ dữ liệu",
     "busy_message": "Câu trả lời khi hệ thống lỗi", "daily_limit": "Số câu hỏi tối đa mỗi ngày", "daily_token_limit": "Số token tối đa mỗi ngày",
-    "status": "active đang mở, paused tạm dừng", "llm": "Có thể bỏ trống và nhập sau", "provider": "Hiện chỉ có anthropic", "api_key": "API key của Claude",
-    "model": "Tên model Claude", "kind": "Loại tab", "header_row": "Dòng tiêu đề, bỏ trống thì tự tìm", "force": "Chấp nhận cả khi dữ liệu giảm nhiều",
+    "status": "active đang mở, paused tạm dừng", "llm": "Có thể bỏ trống và nhập sau", "provider": f"Mã hãng AI: {', '.join(PROVIDERS)}", "api_key": "API key của hãng AI đó",
+    "model": "Tên đầy đủ của model", "kind": "Loại tab", "header_row": "Dòng tiêu đề, bỏ trống thì tự tìm", "force": "Chấp nhận cả khi dữ liệu giảm nhiều",
     "enabled": "Bật hoặc tắt lịch", "mode": "daily theo giờ, interval theo khoảng cách", "interval_minutes": "Từ 15 đến 10080 phút",
     "daily_times": "Các giờ trong ngày, ví dụ 06:00", "timezone": "Múi giờ",
 }

@@ -1,9 +1,12 @@
 """Đồ giả dùng trong kiểm thử tích hợp: embedding, LLM, Google Sheet và các thao tác lên database thử."""
+import functools
 import json
 import math
 import uuid
 import zlib
 from types import SimpleNamespace
+
+import httpx
 
 from app import security, worker
 from app.chat.context import load_context
@@ -130,6 +133,53 @@ class FakeSession:
 
 def temporary_error():
     return LLMError("LLM_UNAVAILABLE", retryable=True)
+
+
+# --- Máy chủ giả của OpenAI, Gemini, DeepSeek -----------------------------------------
+
+class VendorServer:
+    """Trả lời lần lượt theo danh sách, đúng dạng dữ liệu trong tài liệu của từng hãng. Ghi lại mọi yêu cầu.
+
+    Mỗi câu trả lời là: dict (trả lời khách), list (gọi công cụ), str (chữ thô), Exception, httpx.Response hoặc hàm trả về các loại đó.
+    """
+
+    def __init__(self, monkeypatch, provider: str, *answers):
+        from app.llm import others
+        self.provider, self.answers, self.requests = provider, list(answers), []
+        monkeypatch.setattr(others.httpx, "Client", functools.partial(httpx.Client, transport=httpx.MockTransport(self._reply)))
+
+    def _reply(self, request):
+        self.requests.append(request)
+        a = self.answers.pop(0)
+        a = a() if callable(a) and not isinstance(a, Exception) else a
+        if isinstance(a, Exception):
+            raise a
+        return a if isinstance(a, httpx.Response) else httpx.Response(200, json=self.wire(a))
+
+    @property
+    def bodies(self) -> list[dict]:
+        return [json.loads(r.content) for r in self.requests if r.content]
+
+    def wire(self, a, stop=None, tokens=(100, 20)) -> dict:
+        calls = [(f"call_{i}", c["name"], json.dumps(c["args"], ensure_ascii=False)) for i, c in enumerate(a)] if isinstance(a, list) else []
+        text = a if isinstance(a, str) else json.dumps(a, ensure_ascii=False)
+        if self.provider == "openai":
+            items = [{"type": "reasoning", "id": "rs_1", "summary": [], "encrypted_content": "gAAAA"}]
+            items += [{"type": "function_call", "id": "fc_" + i, "call_id": i, "name": n, "arguments": t, "status": "completed"} for i, n, t in calls]
+            if not calls:
+                items.append({"type": "message", "id": "msg_1", "role": "assistant", "status": "completed",
+                              "content": [{"type": "output_text", "text": text, "annotations": []}]})
+            return {"id": "resp_1", "object": "response", "status": "incomplete" if stop else "completed", "output": items,
+                    "incomplete_details": {"reason": stop} if stop else None,
+                    "usage": {"input_tokens": tokens[0], "output_tokens": tokens[1], "total_tokens": sum(tokens)}}
+        message = {"role": "assistant", "content": None if calls else text}
+        if calls:
+            message["tool_calls"] = [{"id": i, "type": "function", "function": {"name": n, "arguments": t}} for i, n, t in calls]
+            if self.provider == "gemini":
+                message["tool_calls"][0]["extra_content"] = {"google": {"thought_signature": "chu-ky-A"}}
+        return {"id": "x", "object": "chat.completion", "choices": [
+                    {"index": 0, "message": message, "finish_reason": stop or ("tool_calls" if calls else "stop")}],
+                "usage": {"prompt_tokens": tokens[0], "completion_tokens": tokens[1], "total_tokens": sum(tokens)}}
 
 
 # --- Dữ liệu mẫu -------------------------------------------------------------------

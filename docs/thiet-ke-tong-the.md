@@ -641,7 +641,31 @@ Tách riêng như vậy để chủ website nhìn `no_info` là biết cần b�
 
 Mỗi nhà cung cấp có một adapter với cùng một hàm: nhận nội dung, công cụ và khuôn trả lời; trả về lệnh gọi công cụ hoặc câu trả lời cuối, **kèm nội dung gốc của phản hồi** để gửi lại nguyên vẹn ở lượt sau. Phần còn lại của hệ thống không phụ thuộc nhà cung cấp nào.
 
-Đề xuất làm adapter **Claude** trước, qua Messages API và SDK chính thức:
+Đang có bốn hãng. Mỗi chatbot chọn một hãng và dùng key riêng:
+
+| Hãng | `provider` | API dùng | Khuôn trả lời | Mức suy luận | Model mặc định |
+|---|---|---|---|---|---|
+| Claude | `anthropic` | Messages API, SDK chính thức | Hãng bảo đảm đúng khuôn | `low` | `claude-opus-5-6` |
+| OpenAI | `openai` | Responses API, `store: false` | Hãng bảo đảm đúng khuôn | `low` | `gpt-6-luna` |
+| Google Gemini | `gemini` | Chat Completions | Hãng bảo đảm đúng khuôn, từ Gemini 3 trở lên | `low` | `gemini-3.5-flash-lite` |
+| DeepSeek | `deepseek` | Chat Completions | Hãng chỉ bảo đảm là JSON, khuôn ghi trong hướng dẫn | Tắt | `deepseek-flash` |
+
+Quy định chung cho mọi hãng:
+
+- Địa chỉ máy chủ ghi cứng trong code, không theo chuyển hướng, để API key không bị gửi nơi khác. Đổi hãng thì bắt buộc nhập key mới.
+- Code tự kiểm tra lại khuôn trả lời của OpenAI, Gemini và DeepSeek. Sai khuôn hoặc bị cắt thì gọi lại một lần, vẫn sai thì báo `LLM_BAD_OUTPUT`.
+- Kiểm tra key bằng API xem model, không tính tiền. API này không cho biết tài khoản còn tiền hay không.
+- Thêm hãng mới thì viết một phần kết nối theo khuôn ở `app/llm/base.py` rồi khai báo trong `app/llm/__init__.py`.
+
+Điểm riêng cần nhớ:
+
+- **OpenAI:** các model mới chỉ cho gọi công cụ kèm suy luận qua Responses API.
+- **Gemini:** phải gửi lại nguyên vẹn chữ ký suy luận (`thought_signature`), thiếu là lỗi 400. Khuôn công cụ được viết lại cho gọn vì hãng chỉ hiểu một phần JSON Schema.
+- **DeepSeek:** tắt suy luận, vì khi bật thì phải gửi lại phần suy luận của mọi lượt trước mà hệ thống không lưu. Hãng gửi dòng trống liên tục khi quá tải nên code phải tự canh giờ.
+
+Ba hãng mới được kiểm thử với máy chủ giả theo tài liệu ngày 31/12/2026, **chưa đo chất lượng bằng key thật**.
+
+Chi tiết của adapter **Claude**:
 
 - Model mặc định của hệ thống là `claude-opus-5-6`. Model này yêu cầu nhà cung cấp lưu dữ liệu 30 ngày, chủ website cần biết. Website mẫu đang dùng `claude-haiku-5-5`, số đo ở mục 10.1.
 - Chỉ đổi API key thì giữ nguyên model đang dùng, để không tự quay về model đắt hơn.

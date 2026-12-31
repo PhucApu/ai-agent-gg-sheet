@@ -418,7 +418,7 @@
 
   function explain(errorCode, message, retryAfter) {
     const why = {
-      LLM_NOT_CONFIGURED: () => ["Chưa nhập API key của Claude nên chatbot chưa trả lời được. Mở cửa sổ lệnh ở thư mục dự án và chạy:",
+      LLM_NOT_CONFIGURED: () => ["Chưa nhập API key của hãng AI nên chatbot chưa trả lời được. Mở cửa sổ lệnh ở thư mục dự án và chạy:",
         code(`${CLI} set-key`), "Nhập xong thì bấm Gửi lại. Đừng dán key vào khung chat này."],
       KNOWLEDGE_NOT_READY: () => ["Chatbot chưa có dữ liệu. Nếu vừa tạo chatbot, hãy chờ nạp xong rồi gửi lại. Nếu đã chờ lâu, chạy lệnh này để nạp lại và xem lỗi:",
         code(`${CLI} ingest`)],

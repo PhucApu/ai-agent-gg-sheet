@@ -52,7 +52,7 @@ class Body(BaseModel):
 
 class LLMConfig(Body):
     provider: str
-    api_key: str | None = Field(None, min_length=8, max_length=500)
+    api_key: str | None = Field(None, min_length=8, max_length=500, pattern=r"^[!-~]+$")      # không dấu, không khoảng trắng
     model: str | None = Field(None, max_length=100)
 
 
@@ -175,7 +175,7 @@ def create_app(db: Database | None = None, make_provider=llm.make, embed=None) -
     def check_llm(cfg: LLMConfig, api_key: str) -> str:
         if cfg.provider not in llm.PROVIDERS:
             raise ApiError(422, "LLM_PROVIDER_NOT_SUPPORTED", f"Đang hỗ trợ: {', '.join(llm.PROVIDERS)}.")
-        model = cfg.model or llm.PROVIDERS[cfg.provider][1]
+        model = cfg.model or llm.PROVIDERS[cfg.provider].default
         try:
             make_provider(cfg.provider, api_key, model).check()
         except LLMError as e:

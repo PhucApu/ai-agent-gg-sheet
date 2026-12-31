@@ -1,12 +1,14 @@
 """Hai công cụ và một lượt hỏi đáp trên PostgreSQL thật, LLM chạy theo kịch bản (mục 5)."""
 import datetime as dt
+import re
 
+import httpx
 import pytest
 
 from app.chat import engine
 from app.embedding import EmbeddingUnavailable
 from app.llm.base import LLMError
-from support import BUSY, FALLBACK, PRICES, FakeLLM, find, query, say, temporary_error
+from support import BUSY, FALLBACK, PRICES, FakeLLM, VendorServer, find, query, say, temporary_error
 
 MONTH = "đ/tháng"
 
@@ -690,3 +692,39 @@ def test_reload_in_the_middle_of_a_turn(world, site):
         return query(filters=CHEAP)
     t, s = turn(world, site, query(filters=CHEAP), reload_then_query, GOOD)
     assert t.outcome == "answered" and s.results[0][1]["rows"] == s.results[1][1]["rows"]
+
+
+# === Các hãng AI khác, code kết nối thật, máy chủ giả ============================================
+
+@pytest.mark.parametrize("vendor", ["openai", "gemini", "deepseek"])
+def test_a_whole_conversation_with_each_company(world, site, monkeypatch, vendor):
+    from fastapi.testclient import TestClient
+
+    from app import llm
+    from app.main import create_app
+    server = VendorServer(monkeypatch, vendor)
+    client = TestClient(create_app(db=world.api, embed=world.embed))
+    url, new = f"/v1/sites/{site.id}/llm", {"provider": vendor, "api_key": "sk-khoa-rieng-cua-website-1234"}
+    server.answers = [httpx.Response(200, json={"data": [{"id": llm.PROVIDERS[vendor].default}]})]
+    r = client.put(url, headers={"Authorization": f"Bearer {site.admin}"}, json=new)
+    assert r.json() == {"provider": vendor, "model": llm.PROVIDERS[vendor].default, "key_last4": "1234"}
+
+    say = lambda text, *ids: {"language": "Tiếng Việt", "outcome": "answered", "answer": text, "source_ids": list(ids)}
+    lookup = [{"name": "query_table", "args": {"table": "bang_gia", "filters": [{"column": "ten_goi", "op": "eq", "value": "Cơ bản"}], "limit": 5}}]
+    row = lambda: re.search(r"r\d+", server.requests[-1].content.decode().split("call_0")[-1])[0]        # mã dòng nằm trong kết quả công cụ
+    server.answers = [lookup, lambda: say("Dạ gói Cơ bản giá 199.000đ/tháng ạ.", row()),                   # giá bịa phải bị chặn
+                      lambda: say("Dạ gói Cơ bản giá 299.000đ/tháng ạ.", row())]
+    ask = lambda text, conversation=None: client.post("/v1/chat", headers={"X-Site-Key": site.key, "Origin": "https://landing.example.vn"},
+                                                      json={"conversation_id": conversation, "message": text}).json()
+    first = ask("Gói cơ bản giá bao nhiêu?")
+    assert (first["outcome"], first["answer"]) == ("answered", "Dạ gói Cơ bản giá 299.000đ/tháng ạ."), world.rows("SELECT outcome, error_code, trace, input_tokens FROM messages")[-1]
+    assert "199.000đ" in server.requests[-1].content.decode() and all("1234" in r.headers["authorization"] for r in server.requests)
+    assert world.one("SELECT input_tokens FROM messages WHERE role = 'assistant'") == 300
+
+    server.answers = [lookup, lambda: say("Dạ vẫn là 299.000đ/tháng ạ.", row())]
+    assert ask("Chắc không?", first["conversation_id"])["outcome"] == "answered"
+    sent = server.bodies[-2].get("messages") or server.bodies[-2]["input"]
+    assert [m["content"] for m in sent if m["role"] != "system"] == ["Gói cơ bản giá bao nhiêu?", first["answer"], "Chắc không?"]
+    server.answers = [httpx.Response(402)]
+    assert ask("Nữa nhé", first["conversation_id"])["outcome"] == "error"
+    assert world.one("SELECT last_error_code FROM llm_credentials") == "LLM_NO_CREDIT"

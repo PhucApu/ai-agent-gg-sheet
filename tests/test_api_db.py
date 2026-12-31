@@ -138,6 +138,19 @@ def test_changing_only_the_key_keeps_the_model(world, client, site):
     assert saved == ("claude-re-hon", new)
 
 
+def test_changing_the_company_needs_its_own_key(world, client, site):
+    """Key của hãng này không bao giờ được gửi sang hãng khác."""
+    url = f"/v1/sites/{site.id}/llm"
+    for body in ({"provider": "openai"}, {"provider": "openai", "model": "gpt-6-luna"}):
+        assert error(client.put(url, headers=admin(site), json=body)) == (400, "INVALID_REQUEST")
+    assert not world.llm.made
+    r = client.put(url, headers=admin(site), json={"provider": "openai", "api_key": "sk-proj-moi-5555"})
+    assert r.json() == {"provider": "openai", "model": "gpt-6-luna", "key_last4": "5555"}                # không giữ tên model của hãng cũ
+    assert world.llm.made == [("openai", "sk-proj-moi-5555", "gpt-6-luna")]
+    assert client.get(f"/v1/sites/{site.id}", headers=admin(site)).json()["llm"]["provider"] == "openai"
+    assert client.put(url, headers=admin(site), json={"provider": "openai", "api_key": "có dấu và khoảng trắng"}).status_code in (400, 422)
+
+
 def test_update_site(world, client, site):
     r = client.patch(f"/v1/sites/{site.id}", headers=admin(site), json={"allowed_origins": ["http://localhost:8102"], "fallback_message": "Gọi em nhé"})
     assert r.status_code == 200 and r.json()["allowed_origins"] == ["http://localhost:8102"] and r.json()["fallback_message"] == "Gọi em nhé"

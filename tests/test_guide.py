@@ -32,8 +32,16 @@ def test_links_inside_the_guide_work():
 
 def test_every_key_in_the_guide_can_be_changed():
     from app import install
-    assert set(re.findall(r"`(?:uv run python -m app\.cli )?set-key (\w+)", GUIDE + README)) == set(install.QUESTIONS) - {"claude"}
+    assert set(re.findall(r"`(?:uv run python -m app\.cli )?set-key (\w+)", GUIDE + README)) == set(install.QUESTIONS)
     assert cli.SAMPLE_SHEET in README
+
+
+def test_every_company_and_model_in_the_guide_is_real():
+    from app import llm
+    for v in llm.PROVIDERS.values():
+        assert v.key_url in README and v.key_url in GUIDE and f"`{v.short}`" in README
+        assert ", ".join(f"`{m}`" for m in v.models) in README
+    assert all(llm.find_model(n) for n in re.findall(r"(?:set-model|--model) ([a-z][\w.-]*)", GUIDE + README))
 
 
 def test_limits_in_the_guide_match_the_code():
